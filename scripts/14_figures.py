@@ -32,17 +32,21 @@ fig.suptitle("Figure 1. Tracked 40-yard-dash speed repeats well but repeats the 
 legend(fig,[("Overall speed and time",BLUE),("Acceleration shape and split timing",ORANGE)],ncol=2,y=0.0); fig.tight_layout(rect=(0,0.05,1,0.95)); fig.savefig(f"{O}/figures/fig1_reliability_vs_redundancy.png",dpi=200); plt.close(fig)
 # ---------- Fig 2: error vs snaps
 R=pd.read_csv(f"{O}/snaps_equivalent_results.csv")
+WT=pd.read_csv(f"{O}/weight_only_comparison.csv") if os.path.exists(f"{O}/weight_only_comparison.csv") else None   # written by 19_weight_only_comparison.py (run it first)
+GREY="#444444"
 panels=[("WR adjusted separation","WR separation (yd²)"),("DL get-off (lower=faster)","DL get-off (s²)"),("DL in-game top speed","DL in-game top speed ((yd/s)²)")]
 fig,axs=plt.subplots(1,3,figsize=(11,4.1))
 for ax,(key,title) in zip(axs,panels):
     d=R[R.outcome==key].sort_values("k")
     for col,c in (("mse_raw",AQUA),("mse_pos",ORANGE),("mse_comb",BLUE)):
         ax.plot(d.k,d[col],color=c,linewidth=2,marker="o",markersize=8,markeredgecolor="white",markeredgewidth=2,solid_capstyle="round",zorder=3)
+    if WT is not None:
+        w=WT[WT.outcome==key].sort_values("k"); ax.plot(w.k,w.mse_wt,color=GREY,linewidth=1.6,linestyle=(0,(4,2)),marker="o",markersize=5.5,markerfacecolor="white",markeredgecolor=GREY,markeredgewidth=1.5,zorder=4)
     ax.set_yscale("log"); ax.set_xticks([0,10,25,50,100]); ax.set_title(title,loc="left",fontsize=10.5,color=INK,fontweight="semibold"); ax.set_xlabel("NFL snaps used (first k plays)")
     for s in ("left","bottom"): ax.spines[s].set_color(AXIS)
 axs[0].set_ylabel("Squared error vs last-100-play average (log scale)")
 fig.suptitle("Figure 2. Most of the gain over raw early averages comes from shrinking toward a prior",x=0.01,ha="left",fontsize=12,fontweight="semibold",y=0.99)
-legend(fig,[("Average of early snaps only",AQUA),("Shrunk to position average",ORANGE),("Shrunk to Combine prior",BLUE)],ncol=3,y=0.0); fig.tight_layout(rect=(0,0.07,1,0.93)); fig.savefig(f"{O}/figures/fig2_error_vs_snaps.png",dpi=200); plt.close(fig)
+legend(fig,[("Average of early snaps only",AQUA),("Shrunk to position average",ORANGE),("Shrunk to official prior (40 time, 10-yd split, weight)",BLUE)]+([("Shrunk to weight-only prior",GREY)] if WT is not None else []),ncol=4,y=0.0); fig.tight_layout(rect=(0,0.07,1,0.93)); fig.savefig(f"{O}/figures/fig2_error_vs_snaps.png",dpi=200); plt.close(fig)
 # ---------- Fig 3: prior-weight dumbbell
 S=R.drop_duplicates("outcome").copy(); lab={"DL get-off (lower=faster)":"DL get-off","WR adjusted separation":"WR separation","OL pressure allowed":"OL pressure allowed","WR in-game top speed":"WR top speed","DL in-game top speed":"DL top speed","DB in-game top speed":"DB top speed","OL in-game top speed":"OL top speed"}
 B3=pd.read_csv(f"{O}/n0_bootstrap.csv").set_index("outcome"); S["lab"]=S.outcome.map(lab); S=S.sort_values("n0_comb").reset_index(drop=True)
