@@ -16,8 +16,9 @@ cells.append(md("""
 - *Receivers:* unclear. WR top speed meets the pre-set rule narrowly and not after Holm correction; the intervals include zero after game centering.
 - *Every outcome:* official or tracked priors against a weight-only prior, all 28 intervals include zero (section 12 recounts them).
 - *DB top speed, OL top speed, OL pressure allowed, tracking shape features:* no improvement shown.
+- *Checks added after reading public notebooks (section 10, last cell):* 2025 peak acceleration runs 0.6-1.4 SD lower at every position, while tracked top speed matches earlier classes for DL, WR and OL; Test 1 with within-class features finds no gain; size-adjusted rank correlations with in-game top speed; DL top speed by weight band.
 
-**Map.** Sections 1-5: data and outcomes. 6: Test 1 (shape features). 7: Test 2 (priors, pre-set rule, Table 2). 8-9: sensor vs stopwatch, robustness. 10: weight-only comparison, alignment, refit bootstraps, game-context check, implementation check. 11: figures. 12: the Writeup's Table 3 and headline numbers regenerated from the saved results.
+**Map.** Sections 1-5: data and outcomes. 6: Test 1 (shape features). 7: Test 2 (priors, pre-set rule, Table 2). 8-9: sensor vs stopwatch, robustness. 10: weight-only comparison, alignment, refit bootstraps, game-context check, implementation check, class-shift / correlation / weight-band checks. 11: figures. 12: the Writeup's Table 3 and headline numbers regenerated from the saved results.
 
 **Question.** For players drafted 2023-25, does what the Combine tracking system measures (position-specific drills at 10 Hz) predict how those players play in NFL regular-season games (player tracking, 2023-25), and how much weight does a Combine-informed prior deserve relative to a player's own early NFL plays?
 
@@ -88,6 +89,11 @@ m = r.merge(w.melt(id_vars=["outcome", "k"], value_vars=["off_vs_pos", "wt_vs_po
 d = (m.value - m.ordinary).abs().max()
 print(f"identity check: {len(m)} comparisons, max absolute difference {d:.2e}"); assert len(m) > 0 and d < 1e-9
 """))
+cells.append(md("**Class shift, Test 1 with within-class features, size-adjusted correlations and DL weight bands (about 2 minutes).** Added after a look at public notebooks. (A) tracked 40-yard-dash features by draft class within position; (B) the Test 1 code of step 6 rerun with the three shape features standardized within position and draft class; (C) rank correlation of tracked top speed and of the official 40 with in-game top speed, weight and height held fixed, player bootstrap; (D) DL in-game top speed by Combine weight band, with the share of plays at EDGE. Exploratory and uncorrected for multiple comparisons."))
+cells.append(code("# Source of step 6 (10_translation_test.py), reused by the within-class rerun below\nSRC10 = " + repr(open(os.path.join(here, "10_translation_test.py")).read())))
+cells.append(script("24_class_shift_correlations_weightbands.py",'["x", DATA, OUTDIR]'))
+cells.append(md("Added after researching public analyses of tracked combine data: the WR and DB gauntlet drill (tracked peak speed with 0.5 s median filter) against in-game top speed, size-adjusted, next to the 40."))
+cells.append(script("25_gauntlet_speed.py",'["x", DATA, OUTDIR]'))
 cells.append(md("## 11. Figures\nFigure 3 of the Writeup is `fig3_paired_vs_weight.png` (script 21). The earlier prior-weight (n0) and sensor-vs-stopwatch figures are kept here as supplementary."))
 cells.append(script("14_figures.py",'["x", DATA, OUTDIR]'))
 cells.append(script("21_figure_paired.py",'["x", OUTDIR]'))
@@ -96,7 +102,7 @@ import shutil
 from IPython.display import Image, display
 RESULTS = "/kaggle/working/results" if ON_KAGGLE else OUTDIR + "/results"
 os.makedirs(RESULTS, exist_ok=True)
-for f in ("translation_results.csv", "snaps_equivalent_results.csv", "sensor_vs_stopwatch.csv", "robustness_holm.csv", "ablation.csv", "n0_bootstrap.csv", "sensor_agreement_by_position.csv", "influence.csv", "wr_adjustment_holdout.csv", "weight_only_comparison.csv", "dl_role_split.csv", "wr_role_split.csv", "refit_bootstrap.csv", "refit_bootstrap_alignment.csv"):   # aggregate tables only
+for f in ("translation_results.csv", "snaps_equivalent_results.csv", "sensor_vs_stopwatch.csv", "robustness_holm.csv", "ablation.csv", "n0_bootstrap.csv", "sensor_agreement_by_position.csv", "influence.csv", "wr_adjustment_holdout.csv", "weight_only_comparison.csv", "dl_role_split.csv", "wr_role_split.csv", "refit_bootstrap.csv", "refit_bootstrap_alignment.csv", "class_shift.csv", "translation_results_withinclass.csv", "speed_correlations.csv", "dl_weight_bands.csv", "gauntlet_speed.csv"):   # aggregate tables only
     shutil.copy(f"{OUTDIR}/{f}", RESULTS)
 for f in sorted(os.listdir(f"{OUTDIR}/figures")):
     shutil.copy(f"{OUTDIR}/figures/{f}", RESULTS); display(Image(f"{RESULTS}/{f}"))
